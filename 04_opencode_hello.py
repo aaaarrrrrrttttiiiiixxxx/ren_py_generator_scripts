@@ -6,11 +6,20 @@
 """
 from __future__ import annotations
 
-from app.agent.runner import SandboxAgentRunner
+import sys
+from pathlib import Path
 
-from config import SANDBOX_SPAWN_URL, SANDBOX_IMAGE, SCRIPT_RUNS_ROOT
+BACKEND = Path(__file__).resolve().parent.parent / "backend"
+if str(BACKEND) not in sys.path:
+    sys.path.insert(0, str(BACKEND))
+
+SANDBOX_SPAWN_URL = "http://localhost:8010/spawn"
+SANDBOX_IMAGE = "renpy-sandbox:dev"
+SCRIPT_RUNS_ROOT = Path(__file__).resolve().parent / "runs"
 
 PROMPT = "hello world"
+
+from app.agent.runner import SandboxAgentRunner
 
 
 def main():

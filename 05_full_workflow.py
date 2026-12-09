@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from config import ROOT, GAME_TITLE
+GAME_TITLE = "Тестовая новелла"
 
 SCRIPTS = [
     "01_create_game.py",

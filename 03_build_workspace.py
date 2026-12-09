@@ -5,16 +5,28 @@
 """
 from __future__ import annotations
 
+import base64
+import sys
 import uuid
 from pathlib import Path
+
+BACKEND = Path(__file__).resolve().parent.parent / "backend"
+if str(BACKEND) not in sys.path:
+    sys.path.insert(0, str(BACKEND))
+
+GAME_DESCRIPTION = "История о роботе, который хочет стать человеком."
+GAME_CHAPTERS = ["Глава 1: Пробуждение", "Глава 2: Поиск", "Глава 3: Выбор"]
+
+MASTER_KEY_B64 = base64.b64encode(b"\x00" * 32).decode("ascii")
+
+SCRIPT_RUNS_ROOT = Path(__file__).resolve().parent / "runs"
+SCRIPT_RUNS_ROOT.mkdir(parents=True, exist_ok=True)
 
 from app.bible.schema import Bible
 from app.pipeline.workspace import WorkspaceBuilder
 from app.prompts.catalog import PromptCatalog
 from app.llm.agent_config import build_workspace_opencode_config
 from app.services.providers import get_provider
-
-from config import GAME_DESCRIPTION, GAME_CHAPTERS, SCRIPT_RUNS_ROOT
 
 
 def main(bible: Bible | None = None) -> Path:

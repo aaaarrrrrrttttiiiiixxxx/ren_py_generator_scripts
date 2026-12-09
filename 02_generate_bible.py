@@ -1,13 +1,19 @@
 """2. Собрать библию хардкодом (без моков, без сети, без LLM).
 
-Конструирует объект Bible прямо в коде — реальный класс, реальная схема,
-никаких MockClient и canonical_bible_payload.
+Конструирует объект Bible прямо в коде — реальный класс, реальная схема.
 """
 from __future__ import annotations
 
-from app.bible.schema import Bible
+import sys
+from pathlib import Path
 
-from config import GAME_TITLE
+BACKEND = Path(__file__).resolve().parent.parent / "backend"
+if str(BACKEND) not in sys.path:
+    sys.path.insert(0, str(BACKEND))
+
+GAME_TITLE = "Тестовая новелла"
+
+from app.bible.schema import Bible
 
 
 def main() -> Bible:

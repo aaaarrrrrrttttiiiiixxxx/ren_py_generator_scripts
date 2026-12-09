@@ -4,13 +4,29 @@
 """
 from __future__ import annotations
 
+import base64
+import sys
+from pathlib import Path
+
+BACKEND = Path(__file__).resolve().parent.parent / "backend"
+if str(BACKEND) not in sys.path:
+    sys.path.insert(0, str(BACKEND))
+
+GAME_TITLE = "Тестовая новелла"
+GAME_DESCRIPTION = "История о роботе, который хочет стать человеком."
+GAME_CHAPTERS = ["Глава 1: Пробуждение", "Глава 2: Поиск", "Глава 3: Выбор"]
+
+MASTER_KEY_B64 = base64.b64encode(b"\x00" * 32).decode("ascii")
+
+SCRIPT_DB_PATH = Path(__file__).resolve().parent / "runs" / "workflow.db"
+SCRIPT_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+SCRIPT_DATABASE_URL = f"sqlite+pysqlite:///{SCRIPT_DB_PATH}"
+
 from app.config import Settings
 from app.db.engine import create_db_engine, create_session_factory
 from app.db.base import Base
 from app.services.games import GameService
 from app.api.dto import GameCreateDTO
-
-from config import GAME_TITLE, GAME_DESCRIPTION, GAME_CHAPTERS, SCRIPT_DATABASE_URL, MASTER_KEY_B64
 
 
 def main() -> str:
