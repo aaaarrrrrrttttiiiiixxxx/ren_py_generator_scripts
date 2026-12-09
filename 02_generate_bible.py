@@ -1,25 +1,56 @@
-"""2. Сгенерировать библию через MockClient (без сети и без реального токена).
+"""2. Собрать библию хардкодом (без моков, без сети, без LLM).
 
-Используется каноничная фикстура библии — аналог LLM_MOCK_ENABLED в dev-стеке.
+Конструирует объект Bible прямо в коде — реальный класс, реальная схема,
+никаких MockClient и canonical_bible_payload.
 """
 from __future__ import annotations
 
-from app.bible.generator import BibleGenerator
-from app.bible.fixtures import canonical_bible_payload
 from app.bible.schema import Bible
-from app.llm.mock import MockClient
-from app.prompts.catalog import PromptCatalog
 
-from config import GAME_DESCRIPTION, GAME_CHAPTERS
+from config import GAME_TITLE
 
 
 def main() -> Bible:
-    fixtures = {Bible: lambda _prompt: canonical_bible_payload()}
-    client = MockClient(structured_fixtures=fixtures)
-    generator = BibleGenerator(client, PromptCatalog(), attempts=1)
-    result = generator.generate(GAME_DESCRIPTION, GAME_CHAPTERS)
-    bible = result.bible
-    print(f"[02] Библия готова:")
+    bible = Bible(
+        title=GAME_TITLE,
+        setting="Небольшой издательский офис в современном городе",
+        style="Спокойный нуар с юмором",
+        characters=[
+            {
+                "id": "alice",
+                "name": "Алиса",
+                "role": "редактор",
+                "description": "Скептичная редакторша с острым языком",
+                "outfits": [{"id": "casual", "name": "Повседневный"}],
+                "expressions": ["smile", "frown"],
+            }
+        ],
+        state_vars=[
+            {"name": "trust", "default": 0, "description": "Доверие Алисы к героине"}
+        ],
+        locations=[
+            {
+                "id": "office",
+                "name": "Офис",
+                "description": "Заставленный рукописями кабинет",
+            }
+        ],
+        units=[
+            {
+                "id": "unit_1",
+                "title": "Знакомство",
+                "summary": "Героиня приходит в офис и знакомится с Алисой",
+                "entry_label": "unit_1_start",
+                "labels": [{"name": "unit_1_intro", "summary": "Вводная сцена"}],
+            }
+        ],
+        image_manifest=[
+            {"kind": "bg", "path": "game/images/bg/office.png", "location_id": "office"},
+            {"kind": "sprite", "path": "game/images/alice/alice casual smile.png", "character_id": "alice", "outfit": "casual", "expression": "smile"},
+            {"kind": "sprite", "path": "game/images/alice/alice casual frown.png", "character_id": "alice", "outfit": "casual", "expression": "frown"},
+        ],
+    )
+    print(f"[02] Библия собрана хардкодом:")
     print(f"       юнитов: {len(bible.units)}")
     print(f"       персонажей: {len(bible.characters)}")
     print(f"       локаций: {len(bible.locations)}")

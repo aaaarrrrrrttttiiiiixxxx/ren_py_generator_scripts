@@ -14,19 +14,50 @@ from app.prompts.catalog import PromptCatalog
 from app.llm.agent_config import build_workspace_opencode_config
 from app.services.providers import get_provider
 
-from config import (
-    GAME_DESCRIPTION,
-    GAME_CHAPTERS,
-    SCRIPT_RUNS_ROOT,
-    MASTER_KEY_B64,
-)
+from config import GAME_DESCRIPTION, GAME_CHAPTERS, SCRIPT_RUNS_ROOT
 
 
 def main(bible: Bible | None = None) -> Path:
     if bible is None:
-        from app.bible.fixtures import canonical_bible_payload
-
-        bible = Bible.model_validate(canonical_bible_payload())
+        bible = Bible(
+            title="Тестовая новелла",
+            setting="Небольшой издательский офис в современном городе",
+            style="Спокойный нуар с юмором",
+            characters=[
+                {
+                    "id": "alice",
+                    "name": "Алиса",
+                    "role": "редактор",
+                    "description": "Скептичная редакторша с острым языком",
+                    "outfits": [{"id": "casual", "name": "Повседневный"}],
+                    "expressions": ["smile", "frown"],
+                }
+            ],
+            state_vars=[
+                {"name": "trust", "default": 0, "description": "Доверие Алисы к героине"}
+            ],
+            locations=[
+                {
+                    "id": "office",
+                    "name": "Офис",
+                    "description": "Заставленный рукописями кабинет",
+                }
+            ],
+            units=[
+                {
+                    "id": "unit_1",
+                    "title": "Знакомство",
+                    "summary": "Героиня приходит в офис и знакомится с Алисой",
+                    "entry_label": "unit_1_start",
+                    "labels": [{"name": "unit_1_intro", "summary": "Вводная сцена"}],
+                }
+            ],
+            image_manifest=[
+                {"kind": "bg", "path": "game/images/bg/office.png", "location_id": "office"},
+                {"kind": "sprite", "path": "game/images/alice/alice casual smile.png", "character_id": "alice", "outfit": "casual", "expression": "smile"},
+                {"kind": "sprite", "path": "game/images/alice/alice casual frown.png", "character_id": "alice", "outfit": "casual", "expression": "frown"},
+            ],
+        )
 
     run_id = uuid.uuid4()
     run_root = SCRIPT_RUNS_ROOT / str(run_id)
@@ -34,7 +65,6 @@ def main(bible: Bible | None = None) -> Path:
     catalog = PromptCatalog()
     builder = WorkspaceBuilder(catalog)
 
-    # opencode-конфиг без реального ключа: в файле только плейсхолдер env
     provider = get_provider("openai")
     opencode_config = build_workspace_opencode_config(
         provider,

@@ -3,9 +3,5 @@ __pycache__/
 *.py[cod]
 *.db
 *.sqlite3
-runs/*/workspace/
-runs/*/game/
+runs/
 .runs_cache/
-
-# Исключения: фейковый opencode скрипт нужен для 04_opencode_hello.py
-!fake_opencode.py

@@ -1,6 +1,6 @@
 """1. Создать игру в БД (хардкод спеки).
 
-Работает с временной файловой SQLite — не трогает основной стек и его Postgres.
+Временная файловая SQLite — не трогает основной стек и его Postgres.
 """
 from __future__ import annotations
 
@@ -10,13 +10,7 @@ from app.db.base import Base
 from app.services.games import GameService
 from app.api.dto import GameCreateDTO
 
-from config import (
-    GAME_TITLE,
-    GAME_DESCRIPTION,
-    GAME_CHAPTERS,
-    SCRIPT_DATABASE_URL,
-    MASTER_KEY_B64,
-)
+from config import GAME_TITLE, GAME_DESCRIPTION, GAME_CHAPTERS, SCRIPT_DATABASE_URL, MASTER_KEY_B64
 
 
 def main() -> str:

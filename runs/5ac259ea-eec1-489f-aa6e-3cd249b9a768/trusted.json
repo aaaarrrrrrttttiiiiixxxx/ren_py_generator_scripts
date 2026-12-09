@@ -1,7 +1,0 @@
-{
-  "game/gui.rpy": "54000f923cc497a14006b1d4d4270a89481d9746d1a32a7d934c803695b8fc26",
-  "game/helpers.rpy": "5bf66b5b7b0b5ef3b41df1a486fb1a3af0b2f03ba62b28d7c30c8163067f1ef3",
-  "game/screens.rpy": "3740ffa41a4dd897202e1ef0ae871e7d7dcd60a71e78739ce75a374a970a7da2",
-  "game/test_harness.rpy": "85dcf139f01d5ceb45c52cf5c64e836954f19aea15acf689f4f7f76e176cb940",
-  "game/testcases.rpy": "104806ab8124afb50344709acccb8f070e3c5ac65cd9fa05a1cee52bb11ca3cc"
-}
