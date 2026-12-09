@@ -1,11 +1,13 @@
 """4. Запуск opencode с "hello world".
 
-Только SandboxAgentRunner (sandbox-runner). Никаких LocalAgentRunner,
-никаких фейковых скриптов, никакого fallback. Если стек не поднят — скрипт
-упадёт с честной ошибкой.
+Sandbox-service вырезан из dev-стека (AGENTS.md), поэтому опенкод запускается
+прямо на хосте через subprocess. В продакшене исполнение происходит только
+в эфемерной песочнице за DSL-гейтом.
 """
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -13,27 +15,27 @@ BACKEND = Path(__file__).resolve().parent.parent / "backend"
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
-SANDBOX_SPAWN_URL = "http://localhost:8010/spawn"
-SANDBOX_IMAGE = "renpy-sandbox:dev"
-SCRIPT_RUNS_ROOT = Path(__file__).resolve().parent / "runs"
-
 PROMPT = "hello world"
+WORKSPACE = Path(__file__).resolve().parent / "runs" / "hello_workspace"
 
-from app.agent.runner import SandboxAgentRunner
 
-
-def main():
-    print(f"[04] SandboxAgentRunner -> {SANDBOX_SPAWN_URL}")
-    runner = SandboxAgentRunner(
-        spawn_url=SANDBOX_SPAWN_URL,
-        image=SANDBOX_IMAGE,
-        timeout_seconds=30.0,
+def main() -> int:
+    WORKSPACE.mkdir(parents=True, exist_ok=True)
+    print(f"[04] opencode run {PROMPT!r} in {WORKSPACE}")
+    result = subprocess.run(
+        ["opencode", "run", PROMPT],
+        cwd=str(WORKSPACE),
+        env={**os.environ, "LLM_API_KEY": "placeholder"},
+        capture_output=True,
+        text=True,
     )
-    result = runner.run(PROMPT, str(SCRIPT_RUNS_ROOT), {"LLM_API_KEY": "placeholder"})
-    print(f"[04] exit_code={result.exit_code}")
-    print(f"[04] output={result.output!r}")
-    return result
+    print(f"[04] exit_code={result.returncode}")
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+    return result.returncode
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
