@@ -11,7 +11,7 @@
 | `01_create_game.py` | Создаёт игру в БД (спека: título + описание + главы) через `GameService` |
 | `02_generate_bible.py` | Собирает библию хардкодом — объект `Bible` со всеми связями (персонаж → наряд → выражение → путь спрайта) |
 | `03_build_workspace.py` | Собирает воркспейс запуска: шаблон + библия + trusted-хеши + `opencode.json` с `{env:LLM_API_KEY}` |
-| `04_opencode_hello.py` | Запускает `opencode run "hello world"` локально через `subprocess` (без sandbox-service) |
+| `04_opencode_hello.py` | Запускает `opencode run "hello world"` через `SandboxAgentRunner` в песочнице sandbox-runner (требует стек на 8010) |
 | `05_full_workflow.py` | Запускает все 4 скрипта по порядку как отдельные процессы |
 
 ## Запуск
@@ -30,7 +30,7 @@ backend\.venv\Scripts\python .scripts\01_create_game.py
 
 ## Правила
 
-- Никаких моков, фейков, стабов — только реальный код.
+- Никаких моков, фейков, стабов — только реальный код из `app/`.
 - Никакого `input()` — все параметры захардкожены.
-- `sandbox-service` вырезан из dev-стека, поэтому `04` запускает `opencode` локально.
+- `04` требует поднятого `sandbox-service` на `http://localhost:8010/spawn` (иначе честная ошибка).
 - Временные артефакты ранов (`.scripts/runs/*/`) не коммитируются.
