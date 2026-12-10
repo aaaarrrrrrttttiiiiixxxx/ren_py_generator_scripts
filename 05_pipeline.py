@@ -32,8 +32,6 @@ SANDBOX_IMAGE = "renpy-sandbox:dev"
 SCRIPT_RUNS_ROOT = Path(__file__).resolve().parent / "runs"
 RUN_ROOT = "/runs"
 AGENT_RUN_TIMEOUT_SECONDS = 1800.0
-STD_INPUT_HANDLE = -10
-_NULL_STDIN = None
 
 from app.agent.runner import (
     AgentError,
@@ -47,27 +45,6 @@ from app.pipeline.events import PollTimeout, RunEventLog
 from app.pipeline.runner import GenerationPipeline, PipelineConfig
 from app.pipeline.workspace import BuiltWorkspace
 from app.prompts.catalog import PromptCatalog
-
-
-def _close_stdin() -> None:
-    """Дочерние процессы получают закрытый stdin.
-
-    Раннер стартует контейнер с --interactive и передаёт ему stdin скрипта.
-    Из консоли он не закрывается никогда, и opencode ждёт его EOF бесконечно.
-    """
-    global _NULL_STDIN
-    _NULL_STDIN = open(os.devnull, "rb")
-    if os.name == "nt":
-        import ctypes
-        import msvcrt
-
-        handle = msvcrt.get_osfhandle(_NULL_STDIN.fileno())
-        os.set_handle_inheritable(handle, True)
-        set_std_handle = ctypes.windll.kernel32.SetStdHandle
-        if not set_std_handle(STD_INPUT_HANDLE, ctypes.c_void_p(handle)):
-            raise ctypes.WinError()
-    else:
-        os.dup2(_NULL_STDIN.fileno(), 0)
 
 
 def _inside_volume(workspace: str) -> str:
@@ -144,7 +121,6 @@ def _print_events_live(event_log: RunEventLog) -> threading.Thread:
 
 
 def main(argument: str | None = None) -> int:
-    _close_stdin()
     api_key = os.environ.get(API_KEY_ENV)
     if not api_key:
         print(f"[05] В env нет {API_KEY_ENV}: он нужен агенту, в файлы рана ключ не пишется")

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import sys
 import uuid
-from dataclasses import replace
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent / "backend"
@@ -20,10 +19,9 @@ if str(BACKEND) not in sys.path:
 GAME_TITLE = "Тестовая новелла"
 GAME_DESCRIPTION = "История о роботе, который хочет стать человеком."
 GAME_CHAPTERS = ["Глава 1: Пробуждение", "Глава 2: Поиск", "Глава 3: Выбор"]
-# Меняются вместе. Ключ — подписка на кодинг: она работает только через эндпоинт
-# подписок, общий api/paas/v4 отвечает 429 с кодом 1113 «нет пакета ресурсов».
-PROVIDER_ID = "zhipu"
-PROVIDER_BASE_URL = "https://open.bigmodel.cn/api/coding/paas/v4"
+# Ключ подписки на кодинг zhipu работает только через эндпоинт подписок, для
+# него отдельный провайдер; для оплаты по факту есть zhipu.
+PROVIDER_ID = "zhipu-coding"
 
 SCRIPT_RUNS_ROOT = Path(__file__).resolve().parent / "runs"
 
@@ -90,7 +88,7 @@ def _bible() -> Bible:
 
 def main() -> int:
     run_root = SCRIPT_RUNS_ROOT / str(uuid.uuid4())
-    provider = replace(get_provider(PROVIDER_ID), base_url=PROVIDER_BASE_URL)
+    provider = get_provider(PROVIDER_ID)
     built = WorkspaceBuilder(PromptCatalog()).build(
         run_root,
         _bible(),
