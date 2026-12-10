@@ -1,6 +1,8 @@
 """2. Собрать библию хардкодом (без моков, без сети, без LLM).
 
-Конструирует объект Bible прямо в коде — реальный класс, реальная схема.
+Конструирует объект Bible прямо в коде — реальный класс, реальная схема,
+никаких MockClient и фикстур.
+Использует Bible из app.bible.schema.
 """
 from __future__ import annotations
 
@@ -52,8 +54,20 @@ def main() -> Bible:
         ],
         image_manifest=[
             {"kind": "bg", "path": "game/images/bg/office.png", "location_id": "office"},
-            {"kind": "sprite", "path": "game/images/alice/alice casual smile.png", "character_id": "alice", "outfit": "casual", "expression": "smile"},
-            {"kind": "sprite", "path": "game/images/alice/alice casual frown.png", "character_id": "alice", "outfit": "casual", "expression": "frown"},
+            {
+                "kind": "sprite",
+                "path": "game/images/alice/alice casual smile.png",
+                "character_id": "alice",
+                "outfit": "casual",
+                "expression": "smile",
+            },
+            {
+                "kind": "sprite",
+                "path": "game/images/alice/alice casual frown.png",
+                "character_id": "alice",
+                "outfit": "casual",
+                "expression": "frown",
+            },
         ],
     )
     print(f"[02] Библия собрана хардкодом:")

@@ -1,15 +1,15 @@
-"""4. Запуск агента в песочнице через SandboxAgentRunner.
+"""4. Запуск агента: SandboxAgentRunner → opencode run "hello world".
 
-Вызывает ``opencode run`` внутри эфемерной песочницы sandbox-runner (D50).
-Требует поднятого стек: ``sandbox-service`` на ``SANDBOX_SPAWN_URL``.
-Если стек не поднят — скрипт упадёт с честной ошибкой (нет fallback).
-
-Принимает опциональный аргумент — путь к воркспейсу запуска.
-Если не передан — берёт самую свежую папку из ``SCRIPT_RUNS_ROOT``
-(созданную ранее ``03_build_workspace.py``).
+SandboxAgentRunner — нижняя ступень пайплайна, тонкая обёртка над запуском
+процесса (docker / kubectl / локальная команда — по env SANDBOX_BACKEND,
+по умолчанию docker). Воркспейс раннер не читает и не проверяет: он только
+передаёт его путь в песочницу (рабочая папка + env RUN_WORKSPACE и
+TRUSTED_MANIFEST). Для «hello world» хватает захардкоженного пути.
 """
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -17,45 +17,31 @@ BACKEND = Path(__file__).resolve().parent.parent / "backend"
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
-from app.agent.runner import SandboxAgentRunner
-
-SANDBOX_SPAWN_URL = "http://localhost:8010/spawn"
 SANDBOX_IMAGE = "renpy-sandbox:dev"
-SCRIPT_RUNS_ROOT = Path(__file__).resolve().parent / "runs"
-
+RUN_ROOT = "/runs"
+WORKSPACE = f"{RUN_ROOT}/hello/workspace"
 PROMPT = "hello world"
+TIMEOUT_SECONDS = 120.0
+
+from app.agent.runner import AgentError, SandboxAgentRunner
 
 
-def _latest_workspace() -> Path | None:
-    if not SCRIPT_RUNS_ROOT.is_dir():
-        return None
-    dirs = [p for p in SCRIPT_RUNS_ROOT.iterdir() if p.is_dir()]
-    if not dirs:
-        return None
-    return max(dirs, key=lambda p: p.stat().st_mtime)
-
-
-def main(workspace: str | None = None) -> int:
-    if workspace is None:
-        ws = _latest_workspace()
-        if ws is None:
-            print("[04] Нет воркспейсов в .scripts/runs/ — сначала запустите 03_build_workspace.py")
-            return 1
-        workspace = str(ws)
-
-    print(f"[04] SandboxAgentRunner -> {SANDBOX_SPAWN_URL}")
-    print(f"[04] workspace: {workspace}")
+def main() -> int:
     runner = SandboxAgentRunner(
-        spawn_url=SANDBOX_SPAWN_URL,
-        image=SANDBOX_IMAGE,
-        timeout_seconds=30.0,
+        SANDBOX_IMAGE, run_root=RUN_ROOT, timeout_seconds=TIMEOUT_SECONDS
     )
-    result = runner.run(PROMPT, workspace, {"LLM_API_KEY": "placeholder"})
+    backend = os.environ.get("SANDBOX_BACKEND", "docker")
+    print(f"[04] opencode run {PROMPT!r} | backend: {backend}")
+    try:
+        result = runner.run(PROMPT, WORKSPACE)
+    except (AgentError, OSError, subprocess.TimeoutExpired) as exc:
+        print(f"[04] Запуск агента не состоялся: {type(exc).__name__}: {exc}")
+        return 1
+    if result.output:
+        print(result.output)
     print(f"[04] exit_code={result.exit_code}")
-    print(f"[04] output={result.output!r}")
     return result.exit_code
 
 
 if __name__ == "__main__":
-    arg = sys.argv[1] if len(sys.argv) > 1 else None
-    sys.exit(main(arg))
+    sys.exit(main())

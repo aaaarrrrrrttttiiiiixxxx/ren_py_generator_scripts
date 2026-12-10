@@ -1,6 +1,7 @@
 """1. Создать игру в БД (хардкод спеки).
 
 Временная файловая SQLite — не трогает основной стек и его Postgres.
+Использует GameService из app.services.games.
 """
 from __future__ import annotations
 
@@ -23,8 +24,8 @@ SCRIPT_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 SCRIPT_DATABASE_URL = f"sqlite+pysqlite:///{SCRIPT_DB_PATH}"
 
 from app.config import Settings
-from app.db.engine import create_db_engine, create_session_factory
 from app.db.base import Base
+from app.db.engine import create_db_engine, create_session_factory
 from app.services.games import GameService
 from app.api.dto import GameCreateDTO
 
