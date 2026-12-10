@@ -1,13 +1,17 @@
-"""4. Запуск агента: SandboxAgentRunner → opencode run "hello world".
+"""4. Запуск агента в песочнице: SandboxAgentRunner → opencode run "hello world".
 
-SandboxAgentRunner — нижняя ступень пайплайна, тонкая обёртка над запуском
-процесса (docker / kubectl / локальная команда — по env SANDBOX_BACKEND,
-по умолчанию docker). Воркспейс раннер не читает и не проверяет: он только
-передаёт его путь в песочницу (рабочая папка + env RUN_WORKSPACE и
-TRUSTED_MANIFEST). Для «hello world» хватает захардкоженного пути.
+Два шага, оба настоящие:
+1. opencode --version внутри образа — Docker, образ и монтирование каталога
+   ранов работают;
+2. opencode run "hello world" — агент отвечает через LLM.
+
+Ключ агент берёт из env LLM_API_KEY: в opencode.json он подставляется как
+{env:LLM_API_KEY}, в файлы воркспейса не пишется (D45). PROVIDER_ID должен
+соответствовать ключу.
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -18,22 +22,64 @@ if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
 SANDBOX_IMAGE = "renpy-sandbox:dev"
+PROVIDER_ID = "zhipu"
+
+SCRIPT_RUNS_ROOT = Path(__file__).resolve().parent / "runs"
 RUN_ROOT = "/runs"
-WORKSPACE = f"{RUN_ROOT}/hello/workspace"
+HELLO_RUN = "hello"
+WORKSPACE = f"{RUN_ROOT}/{HELLO_RUN}/workspace"
 PROMPT = "hello world"
-TIMEOUT_SECONDS = 120.0
+TIMEOUT_SECONDS = 180.0
 
 from app.agent.runner import AgentError, SandboxAgentRunner
+from app.llm.agent_config import API_KEY_ENV, build_workspace_opencode_config
+from app.services.providers import DEFAULT_TASK_MODELS, get_provider
+
+
+def _prepare_workspace() -> None:
+    """Минимальный воркспейс: opencode.json и пустой trusted-манифест рядом."""
+    hello_root = SCRIPT_RUNS_ROOT / HELLO_RUN
+    workspace = hello_root / "workspace"
+    workspace.mkdir(parents=True, exist_ok=True)
+    (hello_root / "trusted.json").write_text("{}", encoding="utf-8")
+    provider = get_provider(PROVIDER_ID)
+    opencode_config = build_workspace_opencode_config(
+        provider, DEFAULT_TASK_MODELS[provider.id]
+    )
+    (workspace / "opencode.json").write_text(
+        json.dumps(opencode_config, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
 
 def main() -> int:
+    _prepare_workspace()
+    # Раннер читает путь к тому ранов из окружения процесса.
+    os.environ["SANDBOX_RUN_VOLUME"] = SCRIPT_RUNS_ROOT.as_posix()
     runner = SandboxAgentRunner(
-        SANDBOX_IMAGE, run_root=RUN_ROOT, timeout_seconds=TIMEOUT_SECONDS
+        SANDBOX_IMAGE, run_root=RUN_ROOT, backend="docker", timeout_seconds=TIMEOUT_SECONDS
     )
-    backend = os.environ.get("SANDBOX_BACKEND", "docker")
-    print(f"[04] opencode run {PROMPT!r} | backend: {backend}")
+    # TRUSTED_MANIFEST задаём явно: путь от раннера на Windows содержит обратные слэши.
+    sandbox_env = {"TRUSTED_MANIFEST": f"{RUN_ROOT}/{HELLO_RUN}/trusted.json"}
+
     try:
-        result = runner.run(PROMPT, WORKSPACE)
+        version = runner.run_command(["opencode", "--version"], WORKSPACE, sandbox_env)
+    except (AgentError, OSError, subprocess.TimeoutExpired) as exc:
+        print(f"[04] Песочница не стартует: {type(exc).__name__}: {exc}")
+        return 1
+    if version.exit_code != 0:
+        print(f"[04] Песочница не стартует (exit {version.exit_code}):")
+        print(version.output.strip()[:500])
+        return 1
+    print(f"[04] Песочница: opencode {version.output.strip()} | {SANDBOX_IMAGE}")
+
+    api_key = os.environ.get(API_KEY_ENV)
+    if not api_key:
+        print(f"[04] В env нет {API_KEY_ENV}: он нужен агенту, в файлы воркспейса ключ не пишется")
+        return 1
+
+    print(f"[04] opencode run {PROMPT!r} | провайдер: {PROVIDER_ID}")
+    try:
+        result = runner.run(PROMPT, WORKSPACE, {**sandbox_env, API_KEY_ENV: api_key})
     except (AgentError, OSError, subprocess.TimeoutExpired) as exc:
         print(f"[04] Запуск агента не состоялся: {type(exc).__name__}: {exc}")
         return 1

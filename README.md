@@ -11,7 +11,7 @@
 | `01_create_game.py` | Создание игры в БД | `GameService` |
 | `02_generate_bible.py` | Библия (объект `Bible`, собранный в коде) | `Bible` |
 | `03_build_workspace.py` | Воркспейс рана: шаблон, `bible.json`, `trusted.json`, `opencode.json` | `WorkspaceBuilder`, `build_workspace_opencode_config` |
-| `04_opencode_hello.py` | Запуск агента с промптом «hello world» | `SandboxAgentRunner` |
+| `04_opencode_hello.py` | Запуск агента в песочнице: проверка образа, затем «hello world» | `SandboxAgentRunner` |
 | `05_pipeline.py` | Пайплайн кода: юнит → глава → игра, финальные гейты | `GenerationPipeline` |
 | `06_imagegen.py` | Изображения манифеста библии | `ImageGenerationFlow` |
 | `07_validate.py` | Проверки воркспейса | `verify_trusted`, `WorkspaceChecks` |
@@ -32,9 +32,14 @@ backend\.venv\Scripts\python .scripts\03_build_workspace.py
 
 ## Что нужно снаружи
 
-- 04 и 05 запускают агента через `SandboxAgentRunner`: бэкенд — env
-  `SANDBOX_BACKEND` (`local` | `docker` | `k8s`), для `docker` ещё
-  `SANDBOX_RUN_VOLUME`.
+- Работающий Docker Desktop и образ `renpy-sandbox:dev`. Сборка образа из корня
+  репозитория: `docker build -f sandbox/Dockerfile -t renpy-sandbox:dev .`
+- 04 и 05 запускают агента в этом образе. Каталог `.scripts/runs`
+  монтируется в песочницу как том ранов, поэтому собранный на хосте ран виден
+  контейнеру в `/runs/<id>/workspace`.
+- 04 и 05 берут ключ модели из env `LLM_API_KEY` и передают его только в
+  окружение песочницы. Провайдер — константа `PROVIDER_ID` (в 03 и 04), она
+  должна соответствовать ключу.
 - 06 для настоящей генерации требует провайдера с `IMAGE` и `IMAGE_EDIT` и
   настоящий ключ; иначе пишет плейсхолдеры.
 - 08 кладёт в `TokenVault` заглушку токена, если токена там нет.

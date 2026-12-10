@@ -19,7 +19,7 @@ if str(BACKEND) not in sys.path:
 GAME_TITLE = "Тестовая новелла"
 GAME_DESCRIPTION = "История о роботе, который хочет стать человеком."
 GAME_CHAPTERS = ["Глава 1: Пробуждение", "Глава 2: Поиск", "Глава 3: Выбор"]
-PROVIDER_ID = "openai"
+PROVIDER_ID = "zhipu"
 
 SCRIPT_RUNS_ROOT = Path(__file__).resolve().parent / "runs"
 
